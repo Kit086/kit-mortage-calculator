@@ -41,6 +41,13 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
     setInputs((prev) => ({ ...prev, ...partial }));
   }, []);
 
+  const randomColor = () => {
+    const h = Math.floor(Math.random() * 360);
+    const s = 70;
+    const l = 50;
+    return `hsl(${h} ${s}% ${l}%)`;
+  };
+
   const addScenario = useCallback((name?: string) => {
     const {
       loanType,
@@ -80,6 +87,7 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       name: name || (scenarios.length === 0 ? "基准方案" : `方案 ${String.fromCharCode(65 + scenarios.length)}`),
       inputs: { ...inputs, totalLoanAmount },
       visible: true,
+      color: randomColor(),
       result: {
         summary: {
           totalInterest,

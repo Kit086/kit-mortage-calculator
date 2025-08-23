@@ -44,6 +44,7 @@ export interface Scenario {
   name: string;
   inputs: Inputs;
   visible: boolean;
+  color?: string; // theme color for this scenario
   result: {
     summary: ResultSummary;
     schedule: ScheduleRow[];

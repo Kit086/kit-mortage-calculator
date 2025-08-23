@@ -1,5 +1,6 @@
 import React from "react";
 import { useScenario } from "../context/scenario";
+import { useNavigate } from "react-router";
 import InputField from "../components/InputField";
 import RadioGroup from "../components/RadioGroup";
 import RateChanger from "../components/RateChanger";
@@ -7,7 +8,8 @@ import RateChanger from "../components/RateChanger";
 export const meta = () => [{ title: "输入参数 - 房贷情景实验室" }];
 
 export default function InputPage() {
-  const { inputs, updateInputs, addScenario } = useScenario();
+  const { inputs, updateInputs, addScenario, scenarios } = useScenario();
+  const navigate = useNavigate();
 
   return (
     <main className="container mx-auto p-4">
@@ -89,7 +91,12 @@ export default function InputPage() {
         </div>
 
         <div className="mt-6">
-          <button className="btn btn-primary w-full" onClick={() => addScenario()}>生成基准方案 / 添加对比方案</button>
+          <button
+            className="btn btn-primary w-full"
+            onClick={() => { addScenario(); navigate('/result'); }}
+          >
+            {scenarios.length === 0 ? '生成基准方案' : '+添加对比方案'}
+          </button>
         </div>
       </div>
     </main>

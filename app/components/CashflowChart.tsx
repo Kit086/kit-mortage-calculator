@@ -67,7 +67,7 @@ export default function CashflowChart({ scenarios }: Props) {
         .append("path")
         .datum(scenario.result.schedule as ScheduleRow[])
         .attr("fill", "none")
-        .attr("stroke", COLORS[i % COLORS.length])
+        .attr("stroke", scenario.color || COLORS[i % COLORS.length])
         .attr("stroke-width", 2.5)
         .attr("d", line as any);
     });
