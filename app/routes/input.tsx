@@ -23,19 +23,6 @@ export default function InputPage() {
           <InputField label="首付金额" value={inputs.downPayment} onChange={(v) => updateInputs({ downPayment: v as number })} />
           <br />
 
-          {/* <div className="form-control md:col-span-2">
-            <label className="label"><span className="label-text">按揭年数</span></label>
-            <select
-              className="select select-bordered"
-              value={inputs.loanTermYears}
-              onChange={(e) => updateInputs({ loanTermYears: parseInt(e.target.value) })}
-            >
-              {Array.from({ length: 30 }, (_, i) => i + 1).map((y) => (
-                <option key={y} value={y}>{y} 年（{y * 12} 期）</option>
-              ))}
-            </select>
-          </div> */}
-
           <div className="form-control">
             <fieldset className="fieldset">
               <legend className="fieldset-legend">按揭年数</legend>
