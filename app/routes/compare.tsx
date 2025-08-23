@@ -291,9 +291,13 @@ export default function ComparePage() {
             <input type="checkbox" defaultChecked />
             <div className="collapse-title text-lg font-semibold">D. 逐月精细对比</div>
             <div className="collapse-content space-y-4">
-              <div className="sticky top-2 z-10 bg-base-100/90 backdrop-blur flex items-center justify-between gap-4 flex-wrap p-1 rounded">
-                {detailedViewMode === 'byMonth' ? (
-                  <div className="flex items-center gap-2 min-w-0">
+              <div className="sticky top-2 z-10 bg-base-100/90 backdrop-blur flex flex-col items-start gap-2 p-2 rounded">
+                <div className="join pb-4">
+                  <button className={`btn join-item ${detailedViewMode === 'byMonth' ? 'btn-primary' : ''}`} onClick={() => setDetailedViewMode('byMonth')}>按期对比</button>
+                  <button className={`btn join-item ${detailedViewMode === 'fullTable' ? 'btn-primary' : ''}`} onClick={() => setDetailedViewMode('fullTable')}>完整表格</button>
+                </div>
+                {detailedViewMode === 'byMonth' && (
+                  <div className="flex items-center gap-2">
                     <span className="text-sm whitespace-nowrap">选择期数: {selectedMonth}</span>
                     <input
                       type="range"
@@ -301,14 +305,10 @@ export default function ComparePage() {
                       max={maxMonths}
                       value={selectedMonth}
                       onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                      className="range range-xs"
+                      className="range range-xs w-56 sm:w-72 md:w-96"
                     />
                   </div>
-                ) : <div />}
-                <div className="join whitespace-nowrap shrink-0">
-                  <button className={`btn join-item ${detailedViewMode === 'byMonth' ? 'btn-primary' : ''}`} onClick={() => setDetailedViewMode('byMonth')}>按期对比</button>
-                  <button className={`btn join-item ${detailedViewMode === 'fullTable' ? 'btn-primary' : ''}`} onClick={() => setDetailedViewMode('fullTable')}>完整表格</button>
-                </div>
+                )}
               </div>
 
               <div className="flex items-center justify-center w-full">
