@@ -1,20 +1,25 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { calculateMortgage } from "../lib/mortgage";
 import type { Inputs, Scenario } from "../types";
 
 interface ScenarioContextValue {
   inputs: Inputs;
   scenarios: Scenario[];
+  baselineId?: number;
   selectedMonth: number;
   detailedViewMode: "byMonth" | "fullTable";
   updateInputs: (partial: Partial<Inputs>) => void;
   addScenario: (name?: string) => void;
   cloneScenario: (scenario: Scenario) => void;
   renameScenario: (id: number, name: string) => void;
+  setNote: (id: number, note: string) => void;
   toggleVisibility: (id: number) => void;
-  deleteScenario: (id: number) => void;
+  removeFromCompare: (id: number) => void; // only hide from compare
+  deleteScenario: (id: number) => void; // permanently delete (manage page)
   setSelectedMonth: (m: number) => void;
   setDetailedViewMode: (m: "byMonth" | "fullTable") => void;
+  setBaselineId: (id: number) => void;
+  replaceScenarios: (next: Scenario[]) => void; // for import
 }
 
 const defaultInputs: Inputs = {
@@ -34,8 +39,34 @@ const ScenarioContext = createContext<ScenarioContextValue | null>(null);
 export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   const [inputs, setInputs] = useState<Inputs>(defaultInputs);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [baselineId, setBaselineId] = useState<number | undefined>(undefined);
   const [selectedMonth, setSelectedMonth] = useState<number>(1);
   const [detailedViewMode, setDetailedViewMode] = useState<"byMonth" | "fullTable">("byMonth");
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // hydrate from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("mortgage_scenarios_v1");
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data.inputs) setInputs(data.inputs);
+        if (Array.isArray(data.scenarios)) setScenarios(data.scenarios);
+        if (typeof data.baselineId === 'number') setBaselineId(data.baselineId);
+      }
+    } catch {}
+    finally {
+      setIsHydrated(true);
+    }
+  }, []);
+
+  // persist to localStorage
+  useEffect(() => {
+    if (!isHydrated) return; // avoid overwriting existing storage before hydration completes
+    try {
+      localStorage.setItem("mortgage_scenarios_v1", JSON.stringify({ inputs, scenarios, baselineId }));
+    } catch {}
+  }, [inputs, scenarios, baselineId, isHydrated]);
 
   const updateInputs = useCallback((partial: Partial<Inputs>) => {
     setInputs((prev) => ({ ...prev, ...partial }));
@@ -88,6 +119,7 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       inputs: { ...inputs, totalLoanAmount },
       visible: true,
       color: randomColor(),
+      createdAt: Date.now(),
       result: {
         summary: {
           totalInterest,
@@ -98,8 +130,15 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       },
     };
 
-    setScenarios((prev) => [...prev, newScenario]);
-  }, [inputs, scenarios.length]);
+    setScenarios((prev) => {
+      const next = [...prev, newScenario];
+      // initialize baseline if not set and this is the first visible
+      if (!baselineId) {
+        setBaselineId(newScenario.id);
+      }
+      return next;
+    });
+  }, [inputs, scenarios.length, baselineId]);
 
   const cloneScenario = useCallback((scenario: Scenario) => {
     setInputs(scenario.inputs);
@@ -109,30 +148,52 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
     setScenarios((prev) => prev.map((s) => (s.id === id ? { ...s, name } : s)));
   }, []);
 
+  const setNote = useCallback((id: number, note: string) => {
+    setScenarios((prev) => prev.map((s) => (s.id === id ? { ...s, note } : s)));
+  }, []);
+
   const toggleVisibility = useCallback((id: number) => {
     setScenarios((prev) => prev.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s)));
   }, []);
 
+  const removeFromCompare = useCallback((id: number) => {
+    setScenarios((prev) => prev.map((s) => (s.id === id ? { ...s, visible: false } : s)));
+    setBaselineId((curr) => (curr === id ? undefined : curr));
+  }, []);
+
   const deleteScenario = useCallback((id: number) => {
     setScenarios((prev) => prev.filter((s) => s.id !== id));
+    setBaselineId((curr) => (curr === id ? undefined : curr));
+  }, []);
+
+  const replaceScenarios = useCallback((next: Scenario[]) => {
+    setScenarios(next);
+    // reset baseline to first visible if possible
+    const firstVisible = next.find((s) => s.visible);
+    setBaselineId(firstVisible?.id);
   }, []);
 
   const value = useMemo<ScenarioContextValue>(
     () => ({
       inputs,
       scenarios,
+      baselineId,
       selectedMonth,
       detailedViewMode,
       updateInputs,
       addScenario,
       cloneScenario,
       renameScenario,
+      setNote,
       toggleVisibility,
+      removeFromCompare,
       deleteScenario,
       setSelectedMonth,
       setDetailedViewMode,
+      setBaselineId,
+      replaceScenarios,
     }),
-    [inputs, scenarios, selectedMonth, detailedViewMode, addScenario, updateInputs, cloneScenario, renameScenario, toggleVisibility, deleteScenario]
+    [inputs, scenarios, baselineId, selectedMonth, detailedViewMode, addScenario, updateInputs, cloneScenario, renameScenario, setNote, toggleVisibility, removeFromCompare, deleteScenario, replaceScenarios]
   );
 
   return <ScenarioContext.Provider value={value}>{children}</ScenarioContext.Provider>;

@@ -2,7 +2,7 @@ import type { Route } from "./+types/home";
 import React from "react";
 import { Link } from "react-router";
 import InputPage from "./input";
-import ResultPage from "./result";
+import ComparePage from "./compare";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -23,7 +23,7 @@ export default function Home() {
               <p className="py-2 text-sm opacity-80">在移动端请前往输入或结果页面进行操作。</p>
               <div className="join">
                 <Link to="/input" className="btn btn-primary join-item">输入参数</Link>
-                <Link to="/result" className="btn join-item">查看结果</Link>
+                <Link to="/compare" className="btn join-item">方案对比</Link>
               </div>
             </div>
           </div>
@@ -40,8 +40,8 @@ export default function Home() {
         </section>
         <section className="card bg-base-100 shadow">
           <div className="card-body p-4">
-            <h2 className="card-title">查看结果</h2>
-            <ResultPage />
+            <h2 className="card-title">方案对比</h2>
+            <ComparePage />
           </div>
         </section>
       </div>

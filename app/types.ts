@@ -45,6 +45,8 @@ export interface Scenario {
   inputs: Inputs;
   visible: boolean;
   color?: string; // theme color for this scenario
+  createdAt: number; // epoch ms
+  note?: string;
   result: {
     summary: ResultSummary;
     schedule: ScheduleRow[];

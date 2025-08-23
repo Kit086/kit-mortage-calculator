@@ -93,7 +93,7 @@ export default function InputPage() {
         <div className="mt-6">
           <button
             className="btn btn-primary w-full"
-            onClick={() => { addScenario(); navigate('/result'); }}
+            onClick={() => { addScenario(); navigate('/compare'); }}
           >
             {scenarios.length === 0 ? '生成基准方案' : '+添加对比方案'}
           </button>

@@ -15,7 +15,10 @@ export default function Navbar() {
             <NavLink to="/input" className={({ isActive: a }) => `btn btn-sm ${a || isActive("/") ? "btn-primary" : "btn-ghost"}`}>输入参数</NavLink>
           </li>
           <li>
-            <NavLink to="/result" className={({ isActive: a }) => `btn btn-sm ${a ? "btn-primary" : "btn-ghost"}`}>查看结果</NavLink>
+            <NavLink to="/compare" className={({ isActive: a }) => `btn btn-sm ${a ? "btn-primary" : "btn-ghost"}`}>方案对比</NavLink>
+          </li>
+          <li>
+            <NavLink to="/manage" className={({ isActive: a }) => `btn btn-sm ${a ? "btn-primary" : "btn-ghost"}`}>方案管理</NavLink>
           </li>
         </ul>
       </div>
