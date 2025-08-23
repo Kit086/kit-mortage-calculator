@@ -12,10 +12,11 @@ interface Props {
 export default function InputField({ label, type = "number", value, onChange, step, placeholder }: Props) {
   return (
     <div className="form-control">
-      <label className="label"><span className="label-text">{label}</span></label>
+      <fieldset className="fieldset">
+      <legend className="fieldset-legend">{label}</legend>
       <input
         type={type}
-        className="input input-bordered"
+        className="input"
         value={value as any}
         step={type === 'number' ? (step ?? '0.01') : undefined}
         placeholder={placeholder}
@@ -28,6 +29,7 @@ export default function InputField({ label, type = "number", value, onChange, st
           }
         }}
       />
+      </fieldset>
     </div>
   );
 }

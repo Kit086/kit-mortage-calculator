@@ -12,7 +12,8 @@ interface Props {
 export default function RadioGroup({ label, name, options, selected, onChange }: Props) {
   return (
     <div className="form-control">
-      <label className="label"><span className="label-text">{label}</span></label>
+      <fieldset className="fieldset">
+      <legend className="fieldset-legend">{label}</legend>
       <div className="join">
         {options.map((o) => (
           <button
@@ -23,6 +24,7 @@ export default function RadioGroup({ label, name, options, selected, onChange }:
           >{o.label}</button>
         ))}
       </div>
+      </fieldset>
     </div>
   );
 }

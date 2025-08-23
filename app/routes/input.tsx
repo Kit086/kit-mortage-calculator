@@ -18,9 +18,12 @@ export default function InputPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="房款总额" value={inputs.totalHousePrice} onChange={(v) => updateInputs({ totalHousePrice: v as number })} />
-          <InputField label="首付金额" value={inputs.downPayment} onChange={(v) => updateInputs({ downPayment: v as number })} />
+          <br />
 
-          <div className="form-control md:col-span-2">
+          <InputField label="首付金额" value={inputs.downPayment} onChange={(v) => updateInputs({ downPayment: v as number })} />
+          <br />
+
+          {/* <div className="form-control md:col-span-2">
             <label className="label"><span className="label-text">按揭年数</span></label>
             <select
               className="select select-bordered"
@@ -31,7 +34,23 @@ export default function InputPage() {
                 <option key={y} value={y}>{y} 年（{y * 12} 期）</option>
               ))}
             </select>
+          </div> */}
+
+          <div className="form-control">
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">按揭年数</legend>
+              <select
+                className="select"
+                value={inputs.loanTermYears}
+                onChange={(e) => updateInputs({ loanTermYears: parseInt(e.target.value) })}
+              >
+                {Array.from({ length: 30 }, (_, i) => i + 1).map((y) => (
+                  <option key={y} value={y}>{y} 年（{y * 12} 期）</option>
+                ))}
+              </select>
+            </fieldset>
           </div>
+          <br />
 
           <RadioGroup
             label="贷款类型"
@@ -44,6 +63,7 @@ export default function InputPage() {
             selected={inputs.loanType}
             onChange={(val) => updateInputs({ loanType: val as any })}
           />
+          <br />
 
           {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && (
             <InputField label="商业贷款金额" value={inputs.commercialLoanAmount} onChange={(v) => updateInputs({ commercialLoanAmount: v as number })} />
@@ -75,18 +95,20 @@ export default function InputPage() {
             </div>
           )}
 
-          <div className="form-control md:col-span-2">
-            <label className="label"><span className="label-text">还款方式</span></label>
-            <div className="join">
-              <button
-                className={`btn join-item ${inputs.repaymentMethod === 'equal_principal_interest' ? 'btn-primary' : ''}`}
-                onClick={() => updateInputs({ repaymentMethod: 'equal_principal_interest' })}
-              >等额本息</button>
-              <button
-                className={`btn join-item ${inputs.repaymentMethod === 'equal_principal' ? 'btn-primary' : ''}`}
-                onClick={() => updateInputs({ repaymentMethod: 'equal_principal' })}
-              >等额本金</button>
-            </div>
+          <div className="form-control">
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">还款方式</legend>
+              <div className="join">
+                <button
+                  className={`btn join-item ${inputs.repaymentMethod === 'equal_principal_interest' ? 'btn-primary' : ''}`}
+                  onClick={() => updateInputs({ repaymentMethod: 'equal_principal_interest' })}
+                >等额本息</button>
+                <button
+                  className={`btn join-item ${inputs.repaymentMethod === 'equal_principal' ? 'btn-primary' : ''}`}
+                  onClick={() => updateInputs({ repaymentMethod: 'equal_principal' })}
+                >等额本金</button>
+              </div>
+            </fieldset>
           </div>
         </div>
 
