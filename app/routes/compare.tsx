@@ -49,7 +49,7 @@ export default function ComparePage() {
   const diffFmt = (v: number) => (v === 0 ? "" : `(${v > 0 ? "+" : "-"}${formatCurrency(Math.abs(v)).replace("¥", "¥")})`);
 
   return (
-    <main className="container mx-auto p-4">
+    <main className="container mx-auto p-4 max-w-[100rem]">
       <h1 className="text-2xl font-bold mb-4">方案对比</h1>
 
       {visibleScenarios.length === 0 ? (
@@ -105,103 +105,105 @@ export default function ComparePage() {
             <input type="checkbox" defaultChecked />
             <div className="collapse-title text-lg font-semibold">A. 输入参数对比</div>
             <div className="collapse-content">
-              <div className="overflow-x-auto">
-                <table className="table table-sm table-pin-rows table-pin-cols">
-                  <thead>
-                    <tr>
-                      <th>参数</th>
-                      {orderedVisible.map((s) => (
-                        <th key={s.id} style={{ color: s.color }}>{s.name}{baseline && s.id === baseline.id ? '（基准）' : ''}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>贷款总额</td>
-                      {orderedVisible.map((s) => {
-                        const v = s.inputs.totalLoanAmount || (s.inputs.commercialLoanAmount + s.inputs.providentLoanAmount);
-                        const bv = baseline ? (baseline.inputs.totalLoanAmount || (baseline.inputs.commercialLoanAmount + baseline.inputs.providentLoanAmount)) : v;
-                        const diff = v - bv;
-                        const changed = baseline && s.id !== baseline.id && !approxEqual(v, bv);
-                        return (
-                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
-                            {formatCurrency(v)} {baseline && s.id !== baseline.id && diff !== 0 && (
-                              <span className="ml-1 text-xs">{diffFmt(diff)}</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>按揭年数</td>
-                      {orderedVisible.map((s) => {
-                        const v = s.inputs.loanTermYears;
-                        const bv = baseline ? baseline.inputs.loanTermYears : v;
-                        const changed = baseline && s.id !== baseline.id && v !== bv;
-                        return (
-                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>{v} 年（{v * 12} 期）</td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>商贷利率</td>
-                      {orderedVisible.map((s) => {
-                        const renderArr = (sc: typeof s) => sc.inputs.commercialRateChanges.map((c, i, arr) => {
-                          const totalMonths = sc.inputs.loanTermYears * 12;
-                          const startMonth = c.month;
-                          const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
-                          return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
-                        });
-                        const arr = renderArr(s);
-                        const barr = baseline ? renderArr(baseline) : arr;
-                        const str = arr.join("\n");
-                        const bstr = barr.join("\n");
-                        const changed = baseline && s.id !== baseline.id && str !== bstr;
-                        return (
-                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
-                            {arr.map((line, i) => (
-                              <div key={i} className="whitespace-normal">{line}</div>
-                            ))}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>公积金利率</td>
-                      {orderedVisible.map((s) => {
-                        const renderArr = (sc: typeof s) => sc.inputs.providentRateChanges.map((c, i, arr) => {
-                          const totalMonths = sc.inputs.loanTermYears * 12;
-                          const startMonth = c.month;
-                          const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
-                          return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
-                        });
-                        const arr = renderArr(s);
-                        const barr = baseline ? renderArr(baseline) : arr;
-                        const str = arr.join("\n");
-                        const bstr = barr.join("\n");
-                        const changed = baseline && s.id !== baseline.id && str !== bstr;
-                        return (
-                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
-                            {arr.map((line, i) => (
-                              <div key={i} className="whitespace-normal">{line}</div>
-                            ))}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>还款方式</td>
-                      {orderedVisible.map((s) => {
-                        const label = s.inputs.repaymentMethod === 'equal_principal' ? '等额本金' : '等额本息';
-                        const blabel = baseline ? (baseline.inputs.repaymentMethod === 'equal_principal' ? '等额本金' : '等额本息') : label;
-                        const changed = baseline && s.id !== baseline.id && label !== blabel;
-                        return (
-                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>{label}</td>
-                        );
-                      })}
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="flex items-center justify-center w-full">
+                <div className="overflow-auto max-h-104 max-w-[92rem]">
+                  <table className="table table-sm table-pin-rows table-pin-cols">
+                    <thead>
+                      <tr>
+                        <th>参数</th>
+                        {orderedVisible.map((s) => (
+                          <td key={s.id} style={{ color: s.color }}>{s.name}{baseline && s.id === baseline.id ? '（基准）' : ''}</td>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th>贷款总额</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.inputs.totalLoanAmount || (s.inputs.commercialLoanAmount + s.inputs.providentLoanAmount);
+                          const bv = baseline ? (baseline.inputs.totalLoanAmount || (baseline.inputs.commercialLoanAmount + baseline.inputs.providentLoanAmount)) : v;
+                          const diff = v - bv;
+                          const changed = baseline && s.id !== baseline.id && !approxEqual(v, bv);
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>
+                              {formatCurrency(v)} {baseline && s.id !== baseline.id && diff !== 0 && (
+                                <span className="ml-1 text-xs">{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>按揭年数</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.inputs.loanTermYears;
+                          const bv = baseline ? baseline.inputs.loanTermYears : v;
+                          const changed = baseline && s.id !== baseline.id && v !== bv;
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>{v} 年（{v * 12} 期）</td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>商贷利率</th>
+                        {orderedVisible.map((s) => {
+                          const renderArr = (sc: typeof s) => sc.inputs.commercialRateChanges.map((c, i, arr) => {
+                            const totalMonths = sc.inputs.loanTermYears * 12;
+                            const startMonth = c.month;
+                            const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
+                            return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
+                          });
+                          const arr = renderArr(s);
+                          const barr = baseline ? renderArr(baseline) : arr;
+                          const str = arr.join("\n");
+                          const bstr = barr.join("\n");
+                          const changed = baseline && s.id !== baseline.id && str !== bstr;
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>
+                              {arr.map((line, i) => (
+                                <div key={i} className="whitespace-normal">{line}</div>
+                              ))}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>公积金利率</th>
+                        {orderedVisible.map((s) => {
+                          const renderArr = (sc: typeof s) => sc.inputs.providentRateChanges.map((c, i, arr) => {
+                            const totalMonths = sc.inputs.loanTermYears * 12;
+                            const startMonth = c.month;
+                            const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
+                            return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
+                          });
+                          const arr = renderArr(s);
+                          const barr = baseline ? renderArr(baseline) : arr;
+                          const str = arr.join("\n");
+                          const bstr = barr.join("\n");
+                          const changed = baseline && s.id !== baseline.id && str !== bstr;
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>
+                              {arr.map((line, i) => (
+                                <div key={i} className="whitespace-normal">{line}</div>
+                              ))}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>还款方式</th>
+                        {orderedVisible.map((s) => {
+                          const label = s.inputs.repaymentMethod === 'equal_principal' ? '等额本金' : '等额本息';
+                          const blabel = baseline ? (baseline.inputs.repaymentMethod === 'equal_principal' ? '等额本金' : '等额本息') : label;
+                          const changed = baseline && s.id !== baseline.id && label !== blabel;
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>{label}</td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -211,64 +213,66 @@ export default function ComparePage() {
             <input type="checkbox" defaultChecked />
             <div className="collapse-title text-lg font-semibold">B. 核心结果对比</div>
             <div className="collapse-content">
-              <div className="overflow-x-auto">
-                <table className="table table-sm table-pin-rows table-pin-cols">
-                  <thead>
-                    <tr>
-                      <th>结果</th>
-                      {orderedVisible.map((s) => (
-                        <th key={s.id} style={{ color: s.color }}>{s.name}{baseline && s.id === baseline.id ? '（基准）' : ''}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>总利息支出</td>
-                      {orderedVisible.map((s) => {
-                        const v = s.result.summary.totalInterest;
-                        const bv = baseline ? baseline.result.summary.totalInterest : v;
-                        const diff = v - bv;
-                        return (
-                          <td key={s.id}>
-                            {formatCurrency(v)}{baseline && s.id !== baseline.id && (
-                              <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>还款总额</td>
-                      {orderedVisible.map((s) => {
-                        const v = s.result.summary.totalRepayment;
-                        const bv = baseline ? baseline.result.summary.totalRepayment : v;
-                        const diff = v - bv;
-                        return (
-                          <td key={s.id}>
-                            {formatCurrency(v)}{baseline && s.id !== baseline.id && (
-                              <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                    <tr>
-                      <td>首月月供</td>
-                      {orderedVisible.map((s) => {
-                        const v = s.result.summary.firstMonthPayment;
-                        const bv = baseline ? baseline.result.summary.firstMonthPayment : v;
-                        const diff = v - bv;
-                        return (
-                          <td key={s.id}>
-                            {formatCurrency(v)}{baseline && s.id !== baseline.id && (
-                              <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="flex items-center justify-center w-full">
+                <div className="overflow-auto max-h-96 max-w-[92rem]">
+                  <table className="table table-sm table-pin-rows table-pin-cols">
+                    <thead>
+                      <tr>
+                        <th>结果</th>
+                        {orderedVisible.map((s) => (
+                          <td key={s.id} style={{ color: s.color }}>{s.name}{baseline && s.id === baseline.id ? '（基准）' : ''}</td>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th>总利息支出</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.result.summary.totalInterest;
+                          const bv = baseline ? baseline.result.summary.totalInterest : v;
+                          const diff = v - bv;
+                          return (
+                            <td key={s.id}>
+                              {formatCurrency(v)}{baseline && s.id !== baseline.id && (
+                                <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>还款总额</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.result.summary.totalRepayment;
+                          const bv = baseline ? baseline.result.summary.totalRepayment : v;
+                          const diff = v - bv;
+                          return (
+                            <td key={s.id}>
+                              {formatCurrency(v)}{baseline && s.id !== baseline.id && (
+                                <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>首月月供</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.result.summary.firstMonthPayment;
+                          const bv = baseline ? baseline.result.summary.firstMonthPayment : v;
+                          const diff = v - bv;
+                          return (
+                            <td key={s.id}>
+                              {formatCurrency(v)}{baseline && s.id !== baseline.id && (
+                                <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -307,89 +311,91 @@ export default function ComparePage() {
                 </div>
               </div>
 
-              {detailedViewMode === 'byMonth' ? (
-                <div className="overflow-x-auto">
-                  <table className="table table-sm table-pin-rows table-pin-cols">
-                    <thead>
-                      <tr>
-                        <th>指标 (第 {selectedMonth} 期)</th>
-                        {visibleScenarios.map((s) => (
-                          <th key={s.id} title={s.name}>
-                            <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: s.color }} />
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(['totalPayment','principal','interest','remainingPrincipal','remainingInterest'] as const).map((key) => (
-                        <tr key={key}>
-                          <td>
-                            {{
-                              totalPayment: '月供总额',
-                              principal: '偿还本金',
-                              interest: '偿还利息',
-                              remainingPrincipal: '剩余本金',
-                              remainingInterest: '剩余利息',
-                            }[key]}
-                          </td>
-                          {visibleScenarios.map((s) => {
-                            const row = s.result.schedule[selectedMonth - 1];
-                            const v = row ? (row as any)[key] : 0;
-                            const bRow = baseline?.result.schedule[selectedMonth - 1];
-                            const bv = bRow ? (bRow as any)[key] : 0;
-                            const diff = v - bv;
-                            return (
-                              <td key={s.id}>
-                                {formatCurrency(v)}{baseline && s.id !== baseline.id && (
-                                  <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
-                                )}
-                              </td>
-                            );
-                          })}
+              <div className="flex items-center justify-center w-full">
+                {detailedViewMode === 'byMonth' ? (
+                  <div className="overflow-auto max-h-96 max-w-[92rem]">
+                    <table className="table table-sm table-pin-rows table-pin-cols">
+                      <thead>
+                        <tr>
+                          <th>指标 (第 {selectedMonth} 期)</th>
+                          {visibleScenarios.map((s) => (
+                            <td key={s.id} title={s.name}>
+                              <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: s.color }} />
+                            </td>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="overflow-auto max-h-96 border rounded">
-                  <table className="table table-xs table-pin-rows table-pin-cols">
-                    <thead>
-                      <tr>
-                        <th>期数</th>
-                        {orderedVisible.map((s) => (
-                          <React.Fragment key={s.id}>
-                            <th style={{ color: s.color }}>月供</th>
-                            <th style={{ color: s.color }}>本金</th>
-                            <th style={{ color: s.color }}>利息</th>
-                            <th style={{ color: s.color }}>剩余本金</th>
-                            <th style={{ color: s.color }}>剩余利息</th>
-                          </React.Fragment>
+                      </thead>
+                      <tbody>
+                        {(['totalPayment', 'principal', 'interest', 'remainingPrincipal', 'remainingInterest'] as const).map((key) => (
+                          <tr key={key}>
+                            <th>
+                              {{
+                                totalPayment: '月供总额',
+                                principal: '偿还本金',
+                                interest: '偿还利息',
+                                remainingPrincipal: '剩余本金',
+                                remainingInterest: '剩余利息',
+                              }[key]}
+                            </th>
+                            {visibleScenarios.map((s) => {
+                              const row = s.result.schedule[selectedMonth - 1];
+                              const v = row ? (row as any)[key] : 0;
+                              const bRow = baseline?.result.schedule[selectedMonth - 1];
+                              const bv = bRow ? (bRow as any)[key] : 0;
+                              const diff = v - bv;
+                              return (
+                                <td key={s.id}>
+                                  {formatCurrency(v)}{baseline && s.id !== baseline.id && (
+                                    <span className={`ml-2 text-xs ${diff < 0 ? 'text-success' : diff > 0 ? 'text-error' : ''}`}>{diffFmt(diff)}</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Array.from({ length: maxMonths }, (_, i) => i + 1).map((m) => (
-                        <tr key={m}>
-                          <td className="font-semibold">{m}</td>
-                          {orderedVisible.map((s) => {
-                            const row = s.result.schedule[m - 1];
-                            return (
-                              <React.Fragment key={s.id}>
-                                <td>{(row?.totalPayment ?? 0).toFixed(2)}</td>
-                                <td>{(row?.principal ?? 0).toFixed(2)}</td>
-                                <td>{(row?.interest ?? 0).toFixed(2)}</td>
-                                <td>{(row?.remainingPrincipal ?? 0).toFixed(2)}</td>
-                                <td>{(row?.remainingInterest ?? 0).toFixed(2)}</td>
-                              </React.Fragment>
-                            );
-                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="overflow-auto max-h-96 max-w-[92rem] border rounded">
+                    <table className="table table-xs table-pin-rows table-pin-cols">
+                      <thead>
+                        <tr>
+                          <th>期数</th>
+                          {orderedVisible.map((s) => (
+                            <React.Fragment key={s.id}>
+                              <td style={{ color: s.color }}>月供</td>
+                              <td style={{ color: s.color }}>本金</td>
+                              <td style={{ color: s.color }}>利息</td>
+                              <td style={{ color: s.color }}>剩余本金</td>
+                              <td style={{ color: s.color }}>剩余利息</td>
+                            </React.Fragment>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {Array.from({ length: maxMonths }, (_, i) => i + 1).map((m) => (
+                          <tr key={m}>
+                            <th className="font-semibold">{m}</th>
+                            {orderedVisible.map((s) => {
+                              const row = s.result.schedule[m - 1];
+                              return (
+                                <React.Fragment key={s.id}>
+                                  <td>{(row?.totalPayment ?? 0).toFixed(2)}</td>
+                                  <td>{(row?.principal ?? 0).toFixed(2)}</td>
+                                  <td>{(row?.interest ?? 0).toFixed(2)}</td>
+                                  <td>{(row?.remainingPrincipal ?? 0).toFixed(2)}</td>
+                                  <td>{(row?.remainingInterest ?? 0).toFixed(2)}</td>
+                                </React.Fragment>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
