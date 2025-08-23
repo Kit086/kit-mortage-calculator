@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房贷情景实验室 v5.1</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- D3.js for Charting -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body { background-color: #f7fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #a8a8a8; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #555; }
+        .transition-max-height { transition: max-height 0.5s ease-in-out; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Calculation Helper Functions (Refactored for Dynamic Rates) ---
+        function calculateMortgage(principal, rateChanges, years, method) {
+            if (principal <= 0 || years <= 0) {
+                return { schedule: [], totalInterest: 0, totalRepayment: 0 };
+            }
+            
+            const months = years * 12;
+            const rateMap = new Map();
+            rateChanges.forEach(rc => rateMap.set(rc.month, (rc.rate || 0) / 100 / 12));
+
+            let schedule = [];
+            let remainingPrincipal = principal;
+            let currentMonthlyRate = rateMap.get(1) || 0;
+            let monthlyPayment = 0;
+
+            // Helper to calculate monthly payment for equal_principal_interest
+            const getEpiPayment = (p, r, m) => {
+                if (r === 0) return p / m;
+                return (p * r * Math.pow(1 + r, m)) / (Math.pow(1 + r, m) - 1);
+            };
+
+            if (method === 'equal_principal_interest') {
+                monthlyPayment = getEpiPayment(remainingPrincipal, currentMonthlyRate, months);
+            }
+
+            for (let i = 1; i <= months; i++) {
+                if (rateMap.has(i)) {
+                    currentMonthlyRate = rateMap.get(i);
+                    if (method === 'equal_principal_interest') {
+                        monthlyPayment = getEpiPayment(remainingPrincipal, currentMonthlyRate, months - i + 1);
+                    }
+                }
+
+                let interestForMonth = remainingPrincipal * currentMonthlyRate;
+                let principalForMonth = 0;
+                let totalPayment = 0;
+
+                if (method === 'equal_principal_interest') {
+                    principalForMonth = monthlyPayment - interestForMonth;
+                    totalPayment = monthlyPayment;
+                } else { // equal_principal
+                    principalForMonth = principal / months;
+                    totalPayment = principalForMonth + interestForMonth;
+                }
+                
+                if (remainingPrincipal < principalForMonth) { // Final payment adjustment
+                    principalForMonth = remainingPrincipal;
+                    totalPayment = principalForMonth + interestForMonth;
+                }
+
+                remainingPrincipal -= principalForMonth;
+
+                schedule.push({
+                    month: i,
+                    totalPayment: totalPayment,
+                    principal: principalForMonth,
+                    interest: interestForMonth,
+                    remainingPrincipal: remainingPrincipal < 0 ? 0 : remainingPrincipal,
+                });
+            }
+
+            const totalInterest = schedule.reduce((acc, cur) => acc + cur.interest, 0);
+            const totalRepayment = principal + totalInterest;
+            
+            let cumulativeInterest = 0;
+            schedule.forEach(row => {
+                cumulativeInterest += row.interest;
+                row.remainingInterest = totalInterest - cumulativeInterest;
+            });
+
+            return { schedule, totalInterest, totalRepayment };
+        }
+        
+        // --- Reusable Components ---
+        const CollapsibleCard = ({ title, children }) => {
+            const [isOpen, setIsOpen] = useState(true);
+            return (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <button onClick={() => setIsOpen(!isOpen)} className="w-full flex justify-between items-center p-4 bg-gray-50 border-b hover:bg-gray-100 transition-colors">
+                        <h3 className="text-lg font-semibold text-gray-700">{title}</h3>
+                        <svg className={`w-5 h-5 text-gray-500 transform transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div className={`transition-max-height duration-500 ease-in-out overflow-hidden ${isOpen ? 'max-h-[2000px]' : 'max-h-0'}`}>
+                        <div className="p-4">{children}</div>
+                    </div>
+                </div>
+            );
+        };
+        
+        const RateChanger = ({ label, rateChanges, onChange, loanTermYears }) => {
+            const handleAdd = () => {
+                const lastMonth = rateChanges.length > 0 ? rateChanges[rateChanges.length - 1].month : 1;
+                onChange([...rateChanges, { month: lastMonth + 1, rate: 0 }]);
+            };
+            const handleRemove = (index) => {
+                onChange(rateChanges.filter((_, i) => i !== index));
+            };
+            const handleUpdate = (index, field, value) => {
+                const newChanges = [...rateChanges];
+                const parsedValue = field === 'rate' ? parseFloat(value) : parseInt(value);
+                newChanges[index][field] = isNaN(parsedValue) ? 0 : parsedValue;
+                onChange(newChanges);
+            };
+            const getYearMonth = (month) => {
+                if (month <= 0) return '';
+                const year = Math.floor((month - 1) / 12);
+                const m = (month - 1) % 12;
+                return `第 ${year+1} 年, 第 ${m+1} 月`;
+            };
+
+            return (
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
+                    <div className="space-y-2">
+                        {rateChanges.map((rc, index) => (
+                            <div key={index} className="grid grid-cols-12 gap-2 items-center">
+                                <div className="col-span-5">
+                                    <label className="text-xs text-gray-500">第几期</label>
+                                    <input type="number" min="1" max={loanTermYears * 12} value={rc.month} disabled={index === 0} onChange={(e) => handleUpdate(index, 'month', e.target.value)} className="block w-full p-2 border-gray-300 rounded-md text-sm disabled:bg-gray-100"/>
+                                </div>
+                                <div className="col-span-5">
+                                    <label className="text-xs text-gray-500">利率 (%)</label>
+                                    <input type="number" step="0.01" value={rc.rate} onChange={(e) => handleUpdate(index, 'rate', e.target.value)} className="block w-full p-2 border-gray-300 rounded-md text-sm"/>
+                                </div>
+                                <div className="col-span-2 self-end">
+                                    {index > 0 && <button onClick={() => handleRemove(index)} className="p-2 text-red-500 hover:bg-red-100 rounded-full">❌</button>}
+                                </div>
+                                <div className="col-span-12 text-xs text-gray-500 -mt-1">{getYearMonth(rc.month)}</div>
+                            </div>
+                        ))}
+                    </div>
+                    <button onClick={handleAdd} className="mt-2 text-sm text-indigo-600 hover:text-indigo-800">+ 添加变更点</button>
+                </div>
+            );
+        };
+        
+        const CashflowChart = ({ scenarios, colors }) => {
+            const svgRef = useRef();
+            const wrapperRef = useRef();
+            useEffect(() => {
+                const visibleScenarios = scenarios.filter(s => s.visible);
+                if (!visibleScenarios || visibleScenarios.length === 0) {
+                    d3.select(svgRef.current).selectAll("*").remove();
+                    return;
+                };
+                const svg = d3.select(svgRef.current);
+                svg.selectAll("*").remove();
+                const { width, height } = wrapperRef.current.getBoundingClientRect();
+                const margin = { top: 20, right: 30, bottom: 40, left: 60 };
+                const innerWidth = width - margin.left - margin.right;
+                const innerHeight = height - margin.top - margin.bottom;
+                const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+                const maxMonths = d3.max(visibleScenarios, s => s.result.schedule.length);
+                const maxPayment = d3.max(visibleScenarios, s => d3.max(s.result.schedule, d => d.totalPayment));
+                const xScale = d3.scaleLinear().domain([0, maxMonths]).range([0, innerWidth]);
+                const yScale = d3.scaleLinear().domain([0, maxPayment * 1.1]).range([innerHeight, 0]);
+                g.append("g").attr("transform", `translate(0, ${innerHeight})`).call(d3.axisBottom(xScale).ticks(width < 400 ? 5 : 10)).append("text").attr("fill", "#000").attr("x", innerWidth / 2).attr("y", 35).attr("text-anchor", "middle").text("贷款期数 (月)");
+                g.append("g").call(d3.axisLeft(yScale).ticks(5).tickFormat(d => `${d/1000}k`)).append("text").attr("fill", "#000").attr("transform", "rotate(-90)").attr("y", -40).attr("x", -innerHeight / 2).attr("dy", "0.71em").attr("text-anchor", "middle").text("月供金额 (元)");
+                const line = d3.line().x(d => xScale(d.month)).y(d => yScale(d.totalPayment));
+                scenarios.forEach((scenario, i) => {
+                    if(scenario.visible) {
+                        g.append("path").datum(scenario.result.schedule).attr("fill", "none").attr("stroke", colors[i % colors.length]).attr("stroke-width", 2.5).attr("d", line);
+                    }
+                });
+            }, [scenarios, colors]);
+            return <div ref={wrapperRef} className="w-full h-80 md:h-96"><svg ref={svgRef} className="w-full h-full"></svg></div>;
+        };
+
+        // --- Main Application Component ---
+        function App() {
+            const [inputs, setInputs] = useState({
+                totalHousePrice: 2000000, downPayment: 600000, loanType: 'commercial',
+                commercialLoanAmount: 1400000, providentLoanAmount: 0, loanTermYears: 30,
+                commercialRateChanges: [{ month: 1, rate: 3.95 }],
+                providentRateChanges: [{ month: 1, rate: 3.1 }],
+                repaymentMethod: 'equal_principal_interest',
+            });
+            const [scenarioName, setScenarioName] = useState("基准方案");
+            const [scenarios, setScenarios] = useState([]);
+            const [editingId, setEditingId] = useState(null);
+            const [tempName, setTempName] = useState("");
+            const [selectedMonth, setSelectedMonth] = useState(1);
+            const [detailedViewMode, setDetailedViewMode] = useState('byMonth');
+            const [mobileView, setMobileView] = useState('input');
+            
+            const colors = ["#4f46e5", "#db2777", "#16a34a", "#ca8a04", "#0891b2", "#6d28d9"];
+
+            const handleInputChange = (e) => {
+                const { id, value, type } = e.target;
+                setInputs(prev => ({ ...prev, [id]: type === 'number' ? parseFloat(value) || 0 : value }));
+            };
+            
+            const handleRadioChange = (e) => {
+                const { name, value } = e.target;
+                setInputs(prev => ({ ...prev, [name]: value }));
+            };
+            
+            const handleRateChange = (type, newChanges) => {
+                setInputs(prev => ({ ...prev, [type]: newChanges }));
+            };
+
+            const handleAddScenario = () => {
+                const { loanType, commercialLoanAmount, providentLoanAmount, loanTermYears, commercialRateChanges, providentRateChanges, repaymentMethod } = inputs;
+                
+                const effectiveCommAmount = (loanType === 'commercial' || loanType === 'combined') ? commercialLoanAmount : 0;
+                const effectiveProvAmount = (loanType === 'provident' || loanType === 'combined') ? providentLoanAmount : 0;
+
+                let commResult = calculateMortgage(effectiveCommAmount, commercialRateChanges, loanTermYears, repaymentMethod);
+                let provResult = calculateMortgage(effectiveProvAmount, providentRateChanges, loanTermYears, repaymentMethod);
+
+                const totalLoanAmount = effectiveCommAmount + effectiveProvAmount;
+                const totalInterest = commResult.totalInterest + provResult.totalInterest;
+                
+                let combinedSchedule = [];
+                for (let i = 0; i < loanTermYears * 12; i++) {
+                    const commMonth = commResult.schedule[i] || { totalPayment: 0, principal: 0, interest: 0, remainingPrincipal: 0, remainingInterest: 0 };
+                    const provMonth = provResult.schedule[i] || { totalPayment: 0, principal: 0, interest: 0, remainingPrincipal: 0, remainingInterest: 0 };
+                    combinedSchedule.push({
+                        month: i + 1,
+                        totalPayment: commMonth.totalPayment + provMonth.totalPayment,
+                        principal: commMonth.principal + provMonth.principal,
+                        interest: commMonth.interest + provMonth.interest,
+                        remainingPrincipal: commMonth.remainingPrincipal + provMonth.remainingPrincipal,
+                        remainingInterest: commMonth.remainingInterest + provMonth.remainingInterest,
+                    });
+                }
+                
+                const newScenario = {
+                    id: Date.now(),
+                    name: scenarioName,
+                    inputs: { ...inputs, totalLoanAmount: totalLoanAmount },
+                    visible: true,
+                    result: {
+                        summary: {
+                            totalInterest,
+                            totalRepayment: totalLoanAmount + totalInterest,
+                            firstMonthPayment: combinedSchedule[0]?.totalPayment || 0,
+                        },
+                        schedule: combinedSchedule,
+                    }
+                };
+                
+                setScenarios(prev => [...prev, newScenario]);
+                setScenarioName(`方案 ${String.fromCharCode(65 + scenarios.length + 1)}`);
+                if (window.innerWidth < 1024) setMobileView('result');
+            };
+            
+            const handleStartEditing = (scenario) => { setEditingId(scenario.id); setTempName(scenario.name); };
+            const handleSaveName = (id) => { setScenarios(scenarios.map(s => s.id === id ? { ...s, name: tempName } : s)); setEditingId(null); };
+            const handleClone = (scenarioToClone) => { setInputs(scenarioToClone.inputs); setScenarioName(`${scenarioToClone.name} (副本)`); if (window.innerWidth < 1024) setMobileView('input'); };
+            const handleDelete = (id) => setScenarios(scenarios.filter(s => s.id !== id));
+            const toggleVisibility = (id) => setScenarios(scenarios.map(s => s.id === id ? { ...s, visible: !s.visible } : s));
+            const formatCurrency = (num) => `¥${(num || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+            const renderDiff = (current, baseline, formatFunc, isGood) => {
+                const diff = current - baseline;
+                if (Math.abs(diff) < 0.01) return null;
+                const color = diff > 0 ? (isGood ? 'text-green-600' : 'text-red-600') : (isGood ? 'text-red-600' : 'text-green-600');
+                return <span className={`ml-2 text-xs font-mono ${color}`}>({diff > 0 ? '+' : ''}{formatFunc(diff)})</span>;
+            };
+            const maxMonths = scenarios.length > 0 ? Math.max(...scenarios.map(s => s.result.schedule.length)) : 360;
+            
+            const getYearMonthString = (startMonth) => {
+                const today = new Date();
+                const futureDate = new Date(today.getFullYear(), today.getMonth() + startMonth - 1, 1);
+                const year = futureDate.getFullYear();
+                const month = futureDate.getMonth() + 1;
+                return `${year}年${month}月`;
+            };
+
+            const inputFieldsToCompare = [
+                { key: 'totalLoanAmount', label: '贷款总额', format: (val) => formatCurrency(val) },
+                { key: 'loanTermYears', label: '按揭年数', format: (val) => `${val} 年` },
+                { 
+                    key: 'commercialRateChanges', 
+                    label: '商贷利率', 
+                    format: (val, allInputs) => {
+                        const totalMonths = allInputs.loanTermYears * 12;
+                        if (!val || val.length === 0) return '-';
+                        return val.map((change, index) => {
+                            const startMonth = change.month;
+                            const endMonth = (index + 1 < val.length) ? val[index + 1].month - 1 : totalMonths;
+                            const periodStr = `第${startMonth} - ${endMonth}期`;
+                            const dateStr = `(${getYearMonthString(startMonth)}起)`;
+                            return <div key={index} className="whitespace-nowrap">{`${periodStr} ${dateStr}: ${change.rate}%`}</div>;
+                        });
+                    }
+                },
+                { 
+                    key: 'providentRateChanges', 
+                    label: '公积金利率', 
+                    format: (val, allInputs) => {
+                        const totalMonths = allInputs.loanTermYears * 12;
+                        if (!val || val.length === 0) return '-';
+                        return val.map((change, index) => {
+                            const startMonth = change.month;
+                            const endMonth = (index + 1 < val.length) ? val[index + 1].month - 1 : totalMonths;
+                            const periodStr = `第${startMonth} - ${endMonth}期`;
+                            const dateStr = `(${getYearMonthString(startMonth)}起)`;
+                            return <div key={index} className="whitespace-nowrap">{`${periodStr} ${dateStr}: ${change.rate}%`}</div>;
+                        });
+                    }
+                },
+                { key: 'repaymentMethod', label: '还款方式', format: (val) => val === 'equal_principal' ? '等额本金' : '等额本息' },
+            ];
+
+            return (
+                <div className="container mx-auto p-4 md:p-6">
+                    <header className="text-center mb-6">
+                        <h1 className="text-3xl md:text-4xl font-bold text-gray-800">房贷情景实验室</h1>
+                        <p className="text-gray-500 mt-2 text-sm md:text-base">创建并对比多种贷款方案，做出最明智的财务决策。</p>
+                    </header>
+                    
+                    <div className="lg:hidden mb-4 flex border border-gray-300 rounded-lg p-1 bg-gray-100 sticky top-2 z-10">
+                        <button onClick={() => setMobileView('input')} className={`w-1/2 py-2 text-center rounded-md transition-colors text-sm font-semibold ${mobileView === 'input' ? 'bg-indigo-600 text-white shadow' : 'text-gray-700'}`}>输入参数</button>
+                        <button onClick={() => setMobileView('result')} className={`w-1/2 py-2 text-center rounded-md transition-colors text-sm font-semibold ${mobileView === 'result' ? 'bg-indigo-600 text-white shadow' : 'text-gray-700'}`}>查看结果</button>
+                    </div>
+
+                    <main className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div className={`lg:col-span-4 lg:block bg-white p-5 rounded-xl shadow-lg h-fit lg:sticky top-6 ${mobileView === 'input' ? 'block' : 'hidden'}`}>
+                             <h2 className="text-xl font-semibold text-gray-700 border-b pb-3 mb-4">创建新方案</h2>
+                            <div className="space-y-4">
+                                <InputField id="totalHousePrice" label="房款总额" value={inputs.totalHousePrice} onChange={handleInputChange} unit="元" />
+                                <InputField id="downPayment" label="首付金额" value={inputs.downPayment} onChange={handleInputChange} unit="元" />
+                                <RadioGroup label="贷款类型" name="loanType" selected={inputs.loanType} onChange={handleRadioChange} options={[ { value: 'commercial', label: '商业贷款' }, { value: 'provident', label: '公积金贷款' }, { value: 'combined', label: '组合贷款' }]} />
+                                {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && <InputField id="commercialLoanAmount" label="商业贷款金额" value={inputs.commercialLoanAmount} onChange={handleInputChange} unit="元" />}
+                                {(inputs.loanType === 'provident' || inputs.loanType === 'combined') && <InputField id="providentLoanAmount" label="公积金贷款金额" value={inputs.providentLoanAmount} onChange={handleInputChange} unit="元" />}
+                                <div>
+                                    <label htmlFor="loanTermYears" className="block text-sm font-medium text-gray-700">按揭年数</label>
+                                    <select id="loanTermYears" value={inputs.loanTermYears} onChange={(e) => setInputs(p => ({...p, loanTermYears: parseInt(e.target.value)}))} className="mt-1 block w-full p-2 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                                        {[...Array(30).keys()].map(i => <option key={i+1} value={i+1}>{i+1} 年 ({ (i+1) * 12 }期)</option>)}
+                                    </select>
+                                </div>
+                                {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && <RateChanger label="商业贷款利率" rateChanges={inputs.commercialRateChanges} onChange={(c) => handleRateChange('commercialRateChanges', c)} loanTermYears={inputs.loanTermYears} />}
+                                {(inputs.loanType === 'provident' || inputs.loanType === 'combined') && <RateChanger label="公积金贷款利率" rateChanges={inputs.providentRateChanges} onChange={(c) => handleRateChange('providentRateChanges', c)} loanTermYears={inputs.loanTermYears} />}
+                                <RadioGroup label="还款方式" name="repaymentMethod" selected={inputs.repaymentMethod} onChange={handleRadioChange} options={[ { value: 'equal_principal_interest', label: '等额本息' }, { value: 'equal_principal', label: '等额本金' } ]} />
+                                
+                                <div className="pt-2 border-t">
+                                    <label htmlFor="scenarioName" className="block text-sm font-medium text-gray-700">方案名称</label>
+                                    <input type="text" id="scenarioName" value={scenarioName} onChange={(e) => setScenarioName(e.target.value)} className="mt-1 block w-full p-2 border-gray-300 rounded-md shadow-sm"/>
+                                </div>
+                                <button onClick={handleAddScenario} className="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition-all duration-300">
+                                    {scenarios.length === 0 ? '生成基准方案' : '+ 添加对比方案'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className={`lg:col-span-8 lg:block space-y-6 ${mobileView === 'result' ? 'block' : 'hidden'}`}>
+                            {scenarios.length > 0 ? (
+                                <>
+                                    <CollapsibleCard title="方案管理">
+                                        <div className="flex flex-wrap gap-2">
+                                            {scenarios.map((s, i) => (
+                                                <div key={s.id} className="flex items-center rounded-full text-sm font-medium pl-3 pr-1 py-1" style={{ backgroundColor: `${colors[i % colors.length]}20`, color: colors[i % colors.length] }}>
+                                                    <input type="checkbox" checked={s.visible} onChange={() => toggleVisibility(s.id)} className="mr-2 h-4 w-4 rounded border-gray-300" style={{ accentColor: colors[i % colors.length] }}/>
+                                                    {editingId === s.id ? (<input type="text" value={tempName} onChange={(e) => setTempName(e.target.value)} onBlur={() => handleSaveName(s.id)} onKeyDown={(e) => e.key === 'Enter' && handleSaveName(s.id)} autoFocus className="bg-transparent w-32 outline-none"/>) : (<span onDoubleClick={() => handleStartEditing(s)} className="cursor-pointer">{s.name}</span>)}
+                                                    <button onClick={() => handleClone(s)} title="克隆" className="ml-2 p-1 hover:bg-gray-400/20 rounded-full">📋</button>
+                                                    <button onClick={() => handleDelete(s.id)} title="删除" className="ml-1 p-1 hover:bg-gray-400/20 rounded-full">❌</button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </CollapsibleCard>
+                                    <CollapsibleCard title="A. 输入参数对比">
+                                         <div className="overflow-x-auto custom-scrollbar">
+                                            <table className="min-w-full text-sm text-left">
+                                                <thead className="bg-gray-50">
+                                                    <tr><th className="p-3">参数</th>{scenarios.map((s, i) => <th key={s.id} className="p-3" style={{ color: colors[i % colors.length] }}>{s.name}</th>)}</tr>
+                                                </thead>
+                                                <tbody>
+                                                    {inputFieldsToCompare.map(field => (
+                                                        <tr key={field.key} className="border-b">
+                                                            <td className="p-3 font-semibold">{field.label}</td>
+                                                            {scenarios.map(s => <td key={s.id} className={`p-3 align-top ${JSON.stringify(s.inputs[field.key]) !== JSON.stringify(scenarios[0].inputs[field.key]) ? 'font-bold bg-yellow-50' : ''}`}>{field.format(s.inputs[field.key], s.inputs)}</td>)}
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </CollapsibleCard>
+                                    <CollapsibleCard title="B. 核心结果对比">
+                                        <div className="overflow-x-auto custom-scrollbar">
+                                            <table className="min-w-full text-sm text-left">
+                                                <thead className="bg-gray-50">
+                                                    <tr><th className="p-3">结果</th>{scenarios.map((s, i) => <th key={s.id} className="p-3" style={{ color: colors[i % colors.length] }}>{s.name}</th>)}</tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr className="border-b"><td className="p-3 font-semibold">总利息支出</td>{scenarios.map(s => <td key={s.id} className="p-3">{formatCurrency(s.result.summary.totalInterest)}{renderDiff(s.result.summary.totalInterest, scenarios[0].result.summary.totalInterest, formatCurrency, false)}</td>)}</tr>
+                                                    <tr className="border-b"><td className="p-3 font-semibold">还款总额</td>{scenarios.map(s => <td key={s.id} className="p-3">{formatCurrency(s.result.summary.totalRepayment)}{renderDiff(s.result.summary.totalRepayment, scenarios[0].result.summary.totalRepayment, formatCurrency, false)}</td>)}</tr>
+                                                    <tr className="border-b"><td className="p-3 font-semibold">首月月供</td>{scenarios.map(s => <td key={s.id} className="p-3">{formatCurrency(s.result.summary.firstMonthPayment)}{renderDiff(s.result.summary.firstMonthPayment, scenarios[0].result.summary.firstMonthPayment, formatCurrency, false)}</td>)}</tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </CollapsibleCard>
+                                    <CollapsibleCard title="C. 全周期现金流图表"><CashflowChart scenarios={scenarios} colors={colors} /></CollapsibleCard>
+                                    <CollapsibleCard title="D. 逐月精细对比">
+                                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
+                                            {detailedViewMode === 'byMonth' && (
+                                                <div className="flex items-center gap-2 w-full sm:w-auto">
+                                                    <label htmlFor="month-slider" className="font-medium text-sm whitespace-nowrap">选择期数: {selectedMonth}</label>
+                                                    <input id="month-slider" type="range" min="1" max={maxMonths} value={selectedMonth} onChange={(e) => setSelectedMonth(parseInt(e.target.value))} className="w-full" />
+                                                </div>
+                                            )}
+                                            <div className={`flex items-center border border-gray-300 rounded-lg p-0.5 w-full sm:w-auto ${detailedViewMode !== 'byMonth' ? 'ml-auto' : ''}`}>
+                                                <button onClick={() => setDetailedViewMode('byMonth')} className={`w-1/2 sm:w-auto px-3 py-1 text-sm rounded-md ${detailedViewMode === 'byMonth' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700'}`}>按期对比</button>
+                                                <button onClick={() => setDetailedViewMode('fullTable')} className={`w-1/2 sm:w-auto px-3 py-1 text-sm rounded-md ${detailedViewMode === 'fullTable' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700'}`}>完整表格</button>
+                                            </div>
+                                        </div>
+                                        {detailedViewMode === 'byMonth' ? (
+                                            <div className="overflow-x-auto custom-scrollbar">
+                                                <table className="min-w-full text-sm text-left">
+                                                    <thead className="bg-gray-50"><tr><th className="p-3">指标 (第 {selectedMonth} 期)</th>{scenarios.map((s, i) => <th key={s.id} className="p-3" style={{ color: colors[i % colors.length] }}>{s.name}</th>)}</tr></thead>
+                                                    <tbody>
+                                                        {[ 'totalPayment', 'principal', 'interest', 'remainingPrincipal', 'remainingInterest' ].map(key => (
+                                                            <tr key={key} className="border-b">
+                                                                <td className="p-3 font-semibold">{{'totalPayment':'月供总额', 'principal':'偿还本金', 'interest':'偿还利息', 'remainingPrincipal':'剩余本金', 'remainingInterest':'剩余利息'}[key]}</td>
+                                                                {scenarios.map(s => {
+                                                                    const monthData = s.result.schedule[selectedMonth - 1] || {};
+                                                                    const baselineData = scenarios[0].result.schedule[selectedMonth - 1] || {};
+                                                                    return <td key={s.id} className="p-3">{formatCurrency(monthData[key])}{renderDiff(monthData[key] || 0, baselineData[key] || 0, formatCurrency, key === 'principal')}</td>
+                                                                })}
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        ) : (
+                                            <div className="overflow-auto custom-scrollbar h-96 border rounded-lg">
+                                                <table className="min-w-full text-sm text-left">
+                                                    <thead className="bg-gray-50 sticky top-0 z-10">
+                                                        <tr>
+                                                            <th className="p-2">期数</th>
+                                                            {scenarios.map((s, i) => (<React.Fragment key={s.id}><th className="p-2 border-l" style={{ color: colors[i % colors.length] }}>月供</th><th className="p-2" style={{ color: colors[i % colors.length] }}>本金</th><th className="p-2" style={{ color: colors[i % colors.length] }}>利息</th><th className="p-2" style={{ color: colors[i % colors.length] }}>剩余本金</th><th className="p-2" style={{ color: colors[i % colors.length] }}>剩余利息</th></React.Fragment>))}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="bg-white divide-y divide-gray-200">
+                                                        {Array.from({ length: maxMonths }, (_, i) => i + 1).map(month => (
+                                                            <tr key={month}>
+                                                                <td className="p-2 font-semibold">{month}</td>
+                                                                {scenarios.map(s => (<React.Fragment key={s.id}><td className="p-2 border-l">{(s.result.schedule[month - 1]?.totalPayment || 0).toFixed(2)}</td><td className="p-2">{(s.result.schedule[month - 1]?.principal || 0).toFixed(2)}</td><td className="p-2">{(s.result.schedule[month - 1]?.interest || 0).toFixed(2)}</td><td className="p-2">{(s.result.schedule[month - 1]?.remainingPrincipal || 0).toFixed(2)}</td><td className="p-2">{(s.result.schedule[month - 1]?.remainingInterest || 0).toFixed(2)}</td></React.Fragment>))}
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </CollapsibleCard>
+                                </>
+                            ) : ( 
+                                <div className="flex items-center justify-center h-96 bg-white rounded-xl shadow-lg text-center text-gray-500 p-4">
+                                    <div>
+                                        <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                        <h3 className="mt-2 text-lg font-medium text-gray-900">仪表盘为空</h3>
+                                        <p className="mt-1 text-sm">请在左侧填写参数并生成您的第一个“基准方案”以开始对比分析。</p>
+                                    </div>
+                                </div>
+                             )}
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        // --- Helper Components ---
+        const InputField = ({ id, label, value, onChange, type = 'number', unit }) => (<div><label htmlFor={id} className="block text-sm font-medium text-gray-700">{label}</label><div className="mt-1 relative rounded-md shadow-sm"><input type={type} id={id} value={value} onChange={onChange} className="block w-full p-2 border-gray-300 rounded-md" step={type === 'number' ? '0.01' : null}/>{unit && <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-500">{unit}</div>}</div></div>);
+        const RadioGroup = ({ label, name, options, selected, onChange }) => (<div><label className="block text-sm font-medium text-gray-700">{label}</label><div className="mt-2 flex space-x-4">{options.map(o => (<label key={o.value} className="inline-flex items-center"><input type="radio" name={name} value={o.value} checked={selected === o.value} onChange={onChange} className="h-4 w-4 text-indigo-600 border-gray-300"/><span className="ml-2 text-gray-700">{o.label}</span></label>))}</div></div>);
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
