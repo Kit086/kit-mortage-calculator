@@ -124,9 +124,9 @@ export default function ComparePage() {
                         const diff = v - bv;
                         const changed = baseline && s.id !== baseline.id && !approxEqual(v, bv);
                         return (
-                          <td key={s.id} className={changed ? 'bg-yellow-50' : ''}>
+                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
                             {formatCurrency(v)} {baseline && s.id !== baseline.id && diff !== 0 && (
-                              <span className={`ml-1 text-xs ${diff < 0 ? 'text-success' : 'text-error'}`}>{diffFmt(diff)}</span>
+                              <span className="ml-1 text-xs">{diffFmt(diff)}</span>
                             )}
                           </td>
                         );
@@ -139,7 +139,7 @@ export default function ComparePage() {
                         const bv = baseline ? baseline.inputs.loanTermYears : v;
                         const changed = baseline && s.id !== baseline.id && v !== bv;
                         return (
-                          <td key={s.id} className={changed ? 'bg-yellow-50' : ''}>{v} 年（{v * 12} 期）</td>
+                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>{v} 年（{v * 12} 期）</td>
                         );
                       })}
                     </tr>
@@ -158,7 +158,7 @@ export default function ComparePage() {
                         const bstr = barr.join("\n");
                         const changed = baseline && s.id !== baseline.id && str !== bstr;
                         return (
-                          <td key={s.id} className={changed ? 'bg-yellow-50' : ''}>
+                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
                             {arr.map((line, i) => (
                               <div key={i} className="whitespace-normal">{line}</div>
                             ))}
@@ -181,7 +181,7 @@ export default function ComparePage() {
                         const bstr = barr.join("\n");
                         const changed = baseline && s.id !== baseline.id && str !== bstr;
                         return (
-                          <td key={s.id} className={changed ? 'bg-yellow-50' : ''}>
+                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>
                             {arr.map((line, i) => (
                               <div key={i} className="whitespace-normal">{line}</div>
                             ))}
@@ -196,7 +196,7 @@ export default function ComparePage() {
                         const blabel = baseline ? (baseline.inputs.repaymentMethod === 'equal_principal' ? '等额本金' : '等额本息') : label;
                         const changed = baseline && s.id !== baseline.id && label !== blabel;
                         return (
-                          <td key={s.id} className={changed ? 'bg-yellow-50' : ''}>{label}</td>
+                          <td key={s.id} className={changed ? 'font-bold underline' : ''}>{label}</td>
                         );
                       })}
                     </tr>
