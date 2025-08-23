@@ -106,7 +106,7 @@ export default function ComparePage() {
             <div className="collapse-title text-lg font-semibold">A. 输入参数对比</div>
             <div className="collapse-content">
               <div className="flex items-center justify-center w-full">
-                <div className="overflow-auto max-h-104 max-w-[92rem]">
+                <div className="overflow-auto max-h-104 max-w-[calc(100vw-4rem)] lg:max-w-[92rem]">
                   <table className="table table-sm table-pin-rows table-pin-cols">
                     <thead>
                       <tr>
@@ -214,7 +214,7 @@ export default function ComparePage() {
             <div className="collapse-title text-lg font-semibold">B. 核心结果对比</div>
             <div className="collapse-content">
               <div className="flex items-center justify-center w-full">
-                <div className="overflow-auto max-h-96 max-w-[92rem]">
+                <div className="overflow-auto max-h-96 max-w-[calc(100vw-4rem)] lg:max-w-[92rem]">
                   <table className="table table-sm table-pin-rows table-pin-cols">
                     <thead>
                       <tr>
@@ -313,7 +313,7 @@ export default function ComparePage() {
 
               <div className="flex items-center justify-center w-full">
                 {detailedViewMode === 'byMonth' ? (
-                  <div className="overflow-auto max-h-96 max-w-[92rem]">
+                  <div className="overflow-auto max-h-96 max-w-[calc(100vw-4rem)] lg:max-w-[92rem]">
                     <table className="table table-sm table-pin-rows table-pin-cols">
                       <thead>
                         <tr>
@@ -357,7 +357,7 @@ export default function ComparePage() {
                     </table>
                   </div>
                 ) : (
-                  <div className="overflow-auto max-h-96 max-w-[92rem] border rounded">
+                  <div className="overflow-auto max-h-96 max-w-[calc(100vw-4rem)] lg:max-w-[92rem] border rounded">
                     <table className="table table-xs table-pin-rows table-pin-cols">
                       <thead>
                         <tr>
