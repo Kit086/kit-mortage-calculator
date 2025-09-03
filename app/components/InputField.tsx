@@ -12,8 +12,8 @@ interface Props {
 export default function InputField({ label, type = "number", value, onChange, step, placeholder }: Props) {
   return (
     <div className="form-control">
-      <fieldset className="fieldset">
-      <legend className="fieldset-legend">{label}</legend>
+      <fieldset className="fieldset gap-1 md:gap-2">
+      <legend className="fieldset-legend mb-1 md:mb-2 text-sm md:text-base">{label}</legend>
       <input
         type={type}
         className="input"

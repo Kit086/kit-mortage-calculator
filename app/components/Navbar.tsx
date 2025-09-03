@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router";
 export default function Navbar() {
   const location = useLocation();
   const isActive = (path: string) => location.pathname === path;
+  const GITHUB_REPO_URL = "https://github.com/Kit086/kit-mortage-calculator";
   const THEMES = [
     "light",
     "dark",
@@ -42,11 +43,11 @@ export default function Navbar() {
     "silk"
   ] as const;
 
-  const [theme, setTheme] = useState<string>("light");
+  const [theme, setTheme] = useState<string>("dark");
 
   useEffect(() => {
     try {
-      const t = localStorage.getItem("theme") || "light";
+      const t = localStorage.getItem("theme") || "dark";
       setTheme(t);
       document.documentElement.setAttribute("data-theme", t);
     } catch { }
@@ -62,13 +63,14 @@ export default function Navbar() {
   return (
     <div className="navbar bg-base-100 border-b">
       <div className="navbar-start">
-        <Link to="/" className="btn btn-ghost text-lg font-bold">房贷情景实验室</Link>
+        <Link to="/" className="btn btn-ghost text-lg font-bold">🏢 Kit 房贷计算器</Link>
       </div>
-      <div className="navbar-center">
-        {/* Mobile: collapsed dropdown */}
-        <div className="dropdown md:hidden">
+      <div className="navbar-center"></div>
+      <div className="navbar-end">
+        {/* Mobile: collapsed dropdown (moved to end) */}
+        <div className="dropdown md:hidden mr-1">
           <div tabIndex={0} role="button" className="btn btn-ghost">
-            菜单
+            {/* 菜单 */}
             <svg
               width="16"
               height="16"
@@ -93,8 +95,8 @@ export default function Navbar() {
           </ul>
         </div>
 
-        {/* Desktop: horizontal buttons */}
-        <ul className="menu menu-horizontal gap-1 hidden md:flex">
+        {/* Desktop: horizontal buttons (moved to end) */}
+        <ul className="menu menu-horizontal gap-1 hidden md:flex mr-1">
           <li>
             <NavLink to="/input" className={({ isActive: a }) => `btn btn-sm ${a || isActive("/") ? "btn-primary" : "btn-ghost"}`}>输入参数</NavLink>
           </li>
@@ -105,8 +107,23 @@ export default function Navbar() {
             <NavLink to="/manage" className={({ isActive: a }) => `btn btn-sm ${a ? "btn-primary" : "btn-ghost"}`}>方案管理</NavLink>
           </li>
         </ul>
-      </div>
-      <div className="navbar-end">
+        {/* GitHub icon link (no text) */}
+        <a
+          href={GITHUB_REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open GitHub repository"
+          className="mx-1 inline-flex items-center justify-center text-base-content/80 hover:text-primary transition"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="w-5 h-5"
+          >
+            <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.42c.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.3-1.7-1.3-1.7-1.06-.73.08-.72.08-.72 1.17.08 1.78 1.2 1.78 1.2 1.04 1.79 2.73 1.27 3.4.97.11-.76.41-1.27.74-1.56-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.2-3.09-.12-.29-.52-1.45.11-3.02 0 0 .98-.31 3.2 1.18a11.1 11.1 0 0 1 5.82 0c2.22-1.49 3.2-1.18 3.2-1.18.63 1.57.23 2.73.11 3.02.75.81 1.2 1.84 1.2 3.09 0 4.41-2.69 5.38-5.25 5.66.42.36.79 1.08.79 2.18 0 1.57-.01 2.83-.01 3.22 0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z" />
+          </svg>
+        </a>
         <div className="dropdown dropdown-bottom dropdown-left">
           <div tabIndex={0} role="button" className="btn btn-ghost btn-sm m-1 whitespace-nowrap">
             <span>Theme</span>

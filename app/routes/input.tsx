@@ -15,17 +15,17 @@ export default function InputPage() {
     <main className="container mx-auto p-4">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-2xl font-bold mb-4">输入参数</h1>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
           <InputField label="房款总额" value={inputs.totalHousePrice} onChange={(v) => updateInputs({ totalHousePrice: v as number })} />
-          <br />
+          <div className="hidden md:block" />
 
           <InputField label="首付金额" value={inputs.downPayment} onChange={(v) => updateInputs({ downPayment: v as number })} />
-          <br />
+          <div className="hidden md:block" />
 
           <div className="form-control">
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">按揭年数</legend>
+            <fieldset className="fieldset gap-1 md:gap-2">
+              <legend className="fieldset-legend mb-1 md:mb-2 text-sm md:text-base">按揭年数</legend>
               <select
                 className="select"
                 value={inputs.loanTermYears}
@@ -37,7 +37,7 @@ export default function InputPage() {
               </select>
             </fieldset>
           </div>
-          <br />
+          <div className="hidden md:block" />
 
           <RadioGroup
             label="贷款类型"
@@ -50,7 +50,7 @@ export default function InputPage() {
             selected={inputs.loanType}
             onChange={(val) => updateInputs({ loanType: val as any })}
           />
-          <br />
+          <div className="hidden md:block" />
 
           {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && (
             <InputField label="商业贷款金额" value={inputs.commercialLoanAmount} onChange={(v) => updateInputs({ commercialLoanAmount: v as number })} />
@@ -83,8 +83,8 @@ export default function InputPage() {
           )}
 
           <div className="form-control">
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">还款方式</legend>
+            <fieldset className="fieldset gap-1 md:gap-2">
+              <legend className="fieldset-legend mb-1 md:mb-2 text-sm md:text-base">还款方式</legend>
               <div className="join">
                 <button
                   className={`btn join-item ${inputs.repaymentMethod === 'equal_principal_interest' ? 'btn-primary' : ''}`}
