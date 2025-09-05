@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { calculateMortgage } from "../lib/mortgage";
 import type { Inputs, Scenario } from "../types";
+import { applyInputUpdate } from "../lib/inputAutoCalc";
 
 interface ScenarioContextValue {
   inputs: Inputs;
@@ -69,48 +70,7 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   }, [inputs, scenarios, baselineId, isHydrated]);
 
   const updateInputs = useCallback((partial: Partial<Inputs>) => {
-    setInputs((prev) => {
-      const next = { ...prev, ...partial };
-      const loanAmount = next.totalHousePrice - next.downPayment;
-
-      if ('totalHousePrice' in partial || 'downPayment' in partial) {
-        // 当房款总额或首付改变时，清空贷款金额
-        next.commercialLoanAmount = 0;
-        next.providentLoanAmount = 0;
-        next._lastEdited = undefined;
-        if (loanAmount > 0) {
-          if (next.loanType === 'commercial') {
-            next.commercialLoanAmount = loanAmount;
-          } else if (next.loanType === 'provident') {
-            next.providentLoanAmount = loanAmount;
-          } else if (next.loanType === 'combined') {
-            next.commercialLoanAmount = loanAmount;
-            next.providentLoanAmount = 0;
-          }
-        }
-      } else if ('loanType' in partial) {
-        // 当贷款类型改变时，重新计算贷款金额
-        if (loanAmount > 0) {
-          if (next.loanType === 'commercial') {
-            next.commercialLoanAmount = loanAmount;
-            next.providentLoanAmount = 0;
-          } else if (next.loanType === 'provident') {
-            next.commercialLoanAmount = 0;
-            next.providentLoanAmount = loanAmount;
-          } else if (next.loanType === 'combined') {
-            next.commercialLoanAmount = loanAmount;
-            next.providentLoanAmount = 0;
-            next._lastEdited = undefined;
-          }
-        }
-      } else if ('commercialLoanAmount' in partial && next.loanType === 'combined' && next._lastEdited === 'commercial') {
-        next.providentLoanAmount = loanAmount - next.commercialLoanAmount;
-      } else if ('providentLoanAmount' in partial && next.loanType === 'combined' && next._lastEdited === 'provident') {
-        next.commercialLoanAmount = loanAmount - next.providentLoanAmount;
-      }
-
-      return next;
-    });
+    setInputs((prev) => applyInputUpdate(prev, partial));
   }, []);
 
   const randomColor = () => {
