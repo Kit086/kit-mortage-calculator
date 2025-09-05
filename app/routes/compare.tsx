@@ -118,6 +118,38 @@ export default function ComparePage() {
                     </thead>
                     <tbody>
                       <tr>
+                        <th>房款总额</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.inputs.totalHousePrice;
+                          const bv = baseline ? baseline.inputs.totalHousePrice : v;
+                          const diff = v - bv;
+                          const changed = baseline && s.id !== baseline.id && !approxEqual(v, bv);
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>
+                              {formatCurrency(v)} {baseline && s.id !== baseline.id && diff !== 0 && (
+                                <span className="ml-1 text-xs">{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <th>首付金额</th>
+                        {orderedVisible.map((s) => {
+                          const v = s.inputs.downPayment;
+                          const bv = baseline ? baseline.inputs.downPayment : v;
+                          const diff = v - bv;
+                          const changed = baseline && s.id !== baseline.id && !approxEqual(v, bv);
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>
+                              {formatCurrency(v)} {baseline && s.id !== baseline.id && diff !== 0 && (
+                                <span className="ml-1 text-xs">{diffFmt(diff)}</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
                         <th>贷款总额</th>
                         {orderedVisible.map((s) => {
                           const v = s.inputs.totalLoanAmount || (s.inputs.commercialLoanAmount + s.inputs.providentLoanAmount);
