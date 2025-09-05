@@ -11,6 +11,40 @@ export default function InputPage() {
   const { inputs, updateInputs, addScenario, scenarios } = useScenario();
   const navigate = useNavigate();
 
+  const validateInputs = () => {
+    const issues = [];
+    
+    if (inputs.totalHousePrice <= 0) {
+      issues.push('房款总额 <= 0');
+    }
+    
+    if (inputs.downPayment < 0) {
+      issues.push('首付金额 < 0');
+    }
+    
+    if (inputs.loanTermYears <= 0) {
+      issues.push('按揭年数 <= 0');
+    }
+    
+    if ((inputs.loanType === 'commercial' || inputs.loanType === 'combined') && inputs.commercialLoanAmount <= 0) {
+      issues.push('商业贷款金额 <= 0');
+    }
+    
+    if ((inputs.loanType === 'provident' || inputs.loanType === 'combined') && inputs.providentLoanAmount <= 0) {
+      issues.push('公积金贷款金额 <= 0');
+    }
+    
+    if ((inputs.loanType === 'commercial' || inputs.loanType === 'combined') && inputs.commercialRateChanges.some(c => c.rate <= 0)) {
+      issues.push('商业贷款利率 <= 0');
+    }
+    
+    if ((inputs.loanType === 'provident' || inputs.loanType === 'combined') && inputs.providentRateChanges.some(c => c.rate <= 0)) {
+      issues.push('公积金贷款利率 <= 0');
+    }
+    
+    return issues;
+  };
+
   return (
     <main className="container mx-auto p-4">
       <div className="max-w-4xl mx-auto">
@@ -102,7 +136,17 @@ export default function InputPage() {
         <div className="mt-6">
           <button
             className="btn btn-primary w-full"
-            onClick={() => { addScenario(); navigate('/compare'); }}
+            onClick={() => {
+              const issues = validateInputs();
+              if (issues.length > 0) {
+                const message = '发现以下问题：\n' + issues.join('\n') + '\n\n确定要继续提交吗？';
+                if (!confirm(message)) {
+                  return;
+                }
+              }
+              addScenario();
+              navigate('/compare');
+            }}
           >
             {scenarios.length === 0 ? '生成基准方案' : '+添加对比方案'}
           </button>
