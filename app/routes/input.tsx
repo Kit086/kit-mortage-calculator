@@ -33,6 +33,10 @@ export default function InputPage() {
     if ((inputs.loanType === 'provident' || inputs.loanType === 'combined') && inputs.providentLoanAmount <= 0) {
       issues.push('公积金贷款金额 <= 0');
     }
+
+    if (inputs.commercialLoanAmount + inputs.providentLoanAmount > inputs.totalHousePrice - inputs.downPayment) {
+      issues.push('贷款总额 > 房款总额 - 首付金额');
+    }
     
     if ((inputs.loanType === 'commercial' || inputs.loanType === 'combined') && inputs.commercialRateChanges.some(c => c.rate <= 0)) {
       issues.push('商业贷款利率 <= 0');
