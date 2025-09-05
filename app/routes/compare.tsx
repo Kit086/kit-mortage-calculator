@@ -145,6 +145,22 @@ export default function ComparePage() {
                         })}
                       </tr>
                       <tr>
+                        <th>贷款类型</th>
+                        {orderedVisible.map((s) => {
+                          const loanTypeLabels = {
+                            'commercial': '商业贷款',
+                            'provident': '公积金贷款',
+                            'combined': '组合贷款'
+                          };
+                          const label = loanTypeLabels[s.inputs.loanType as keyof typeof loanTypeLabels] || s.inputs.loanType;
+                          const blabel = baseline ? loanTypeLabels[baseline.inputs.loanType as keyof typeof loanTypeLabels] || baseline.inputs.loanType : label;
+                          const changed = baseline && s.id !== baseline.id && label !== blabel;
+                          return (
+                            <td key={s.id} className={changed ? 'font-bold underline' : ''}>{label}</td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
                         <th>商贷利率</th>
                         {orderedVisible.map((s) => {
                           const renderArr = (sc: typeof s) => sc.inputs.commercialRateChanges.map((c, i, arr) => {
@@ -153,7 +169,7 @@ export default function ComparePage() {
                             const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
                             return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
                           });
-                          const arr = renderArr(s);
+                          const arr = (s.inputs.loanType === 'commercial' || s.inputs.loanType === 'combined') ? renderArr(s) : [];
                           const barr = baseline ? renderArr(baseline) : arr;
                           const str = arr.join("\n");
                           const bstr = barr.join("\n");
@@ -176,7 +192,7 @@ export default function ComparePage() {
                             const endMonth = (i + 1 < arr.length) ? arr[i + 1].month - 1 : totalMonths;
                             return `第${startMonth} - ${endMonth}期 (${getYearMonthString(startMonth)}起): ${c.rate}%`;
                           });
-                          const arr = renderArr(s);
+                          const arr = (s.inputs.loanType === 'provident' || s.inputs.loanType === 'combined') ? renderArr(s) : [];
                           const barr = baseline ? renderArr(baseline) : arr;
                           const str = arr.join("\n");
                           const bstr = barr.join("\n");
