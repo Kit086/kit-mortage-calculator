@@ -198,10 +198,10 @@
         // --- Main Application Component ---
         function App() {
             const [inputs, setInputs] = useState({
-                totalHousePrice: 2000000, downPayment: 600000, loanType: 'commercial',
-                commercialLoanAmount: 1400000, providentLoanAmount: 0, loanTermYears: 30,
-                commercialRateChanges: [{ month: 1, rate: 3.95 }],
-                providentRateChanges: [{ month: 1, rate: 3.1 }],
+                totalHousePrice: 2000000, downPayment: 300000, loanType: 'commercial',
+                commercialLoanAmount: 1700000, providentLoanAmount: 0, loanTermYears: 30,
+                commercialRateChanges: [{ month: 1, rate: 3.05 }],
+                providentRateChanges: [{ month: 1, rate: 2.6 }],
                 repaymentMethod: 'equal_principal_interest',
             });
             const [scenarioName, setScenarioName] = useState("基准方案");

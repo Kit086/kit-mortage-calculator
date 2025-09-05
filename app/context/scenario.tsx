@@ -25,13 +25,13 @@ interface ScenarioContextValue {
 
 const defaultInputs: Inputs = {
   totalHousePrice: 2000000,
-  downPayment: 600000,
+  downPayment: 300000,
   loanType: "commercial",
-  commercialLoanAmount: 1400000,
+  commercialLoanAmount: 1700000,
   providentLoanAmount: 0,
   loanTermYears: 30,
-  commercialRateChanges: [{ month: 1, rate: 3.95 }],
-  providentRateChanges: [{ month: 1, rate: 3.1 }],
+  commercialRateChanges: [{ month: 1, rate: 3.05 }],
+  providentRateChanges: [{ month: 1, rate: 2.6 }],
   repaymentMethod: "equal_principal_interest",
 };
 

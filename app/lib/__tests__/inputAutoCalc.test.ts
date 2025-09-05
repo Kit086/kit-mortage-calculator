@@ -5,13 +5,13 @@ import type { Inputs } from '../../types';
 function baseInputs(overrides: Partial<Inputs> = {}): Inputs {
   return {
     totalHousePrice: 2_000_000,
-    downPayment: 600_000,
+    downPayment: 300_000,
     loanType: 'commercial',
-    commercialLoanAmount: 1_400_000,
+    commercialLoanAmount: 1_700_000,
     providentLoanAmount: 0,
     loanTermYears: 30,
-    commercialRateChanges: [{ month: 1, rate: 3.95 }],
-    providentRateChanges: [{ month: 1, rate: 3.1 }],
+    commercialRateChanges: [{ month: 1, rate: 3.05 }],
+    providentRateChanges: [{ month: 1, rate: 2.6 }],
     repaymentMethod: 'equal_principal_interest',
     ...overrides,
   };
