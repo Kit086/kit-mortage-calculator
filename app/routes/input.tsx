@@ -53,11 +53,11 @@ export default function InputPage() {
           <div className="hidden md:block" />
 
           {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && (
-            <InputField label="商业贷款金额" value={inputs.commercialLoanAmount} onChange={(v) => updateInputs({ commercialLoanAmount: v as number })} />
+            <InputField label="商业贷款金额" value={inputs.commercialLoanAmount} onChange={(v) => updateInputs({ commercialLoanAmount: v as number, _lastEdited: 'commercial' })} />
           )}
 
           {(inputs.loanType === 'provident' || inputs.loanType === 'combined') && (
-            <InputField label="公积金贷款金额" value={inputs.providentLoanAmount} onChange={(v) => updateInputs({ providentLoanAmount: v as number })} />
+            <InputField label="公积金贷款金额" value={inputs.providentLoanAmount} onChange={(v) => updateInputs({ providentLoanAmount: v as number, _lastEdited: 'provident' })} />
           )}
 
           {(inputs.loanType === 'commercial' || inputs.loanType === 'combined') && (

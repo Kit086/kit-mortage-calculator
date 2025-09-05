@@ -37,6 +37,7 @@ export interface Inputs {
   providentRateChanges: RateChange[];
   repaymentMethod: RepaymentMethod;
   totalLoanAmount?: number; // computed
+  _lastEdited?: 'commercial' | 'provident'; // for auto-calculation in combined mode
 }
 
 export interface Scenario {
