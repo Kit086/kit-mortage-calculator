@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 
 interface Props {
   label: string;
@@ -10,6 +10,12 @@ interface Props {
 }
 
 export default function InputField({ label, type = "number", value, onChange, step, placeholder }: Props) {
+  const [localValue, setLocalValue] = useState(String(value));
+
+  useEffect(() => {
+    setLocalValue(String(value));
+  }, [value]);
+
   return (
     <div className="form-control">
       <fieldset className="fieldset gap-1 md:gap-2">
@@ -17,13 +23,21 @@ export default function InputField({ label, type = "number", value, onChange, st
       <input
         type={type}
         className="input"
-        value={value as any}
+        value={localValue}
         step={type === 'number' ? (step ?? '0.01') : undefined}
         placeholder={placeholder}
         onChange={(e) => {
+          const v = e.target.value;
+          setLocalValue(v);
           if (type === 'number') {
-            const v = e.target.value;
-            onChange(v === '' ? 0 : parseFloat(v));
+            if (v === '') {
+              // Do not update when empty
+            } else {
+              const num = parseFloat(v);
+              if (!isNaN(num)) {
+                onChange(num);
+              }
+            }
           } else {
             onChange(e.target.value);
           }
