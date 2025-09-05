@@ -10,11 +10,14 @@ interface Props {
 }
 
 export default function InputField({ label, type = "number", value, onChange, step, placeholder }: Props) {
-  const [localValue, setLocalValue] = useState(String(value));
+  const [localValue, setLocalValue] = useState(() => String(value));
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
-    setLocalValue(String(value));
-  }, [value]);
+    if (!isEditing) {
+      setLocalValue(String(value));
+    }
+  }, [value, isEditing]);
 
   return (
     <div className="form-control">
@@ -34,12 +37,22 @@ export default function InputField({ label, type = "number", value, onChange, st
               // Do not update when empty
             } else {
               const num = parseFloat(v);
-              if (!isNaN(num)) {
+              if (!isNaN(num) && !(num === 0 && /^0+$/.test(v) && v.length > 1)) {
                 onChange(num);
               }
             }
           } else {
             onChange(e.target.value);
+          }
+        }}
+        onFocus={() => setIsEditing(true)}
+        onBlur={() => {
+          setIsEditing(false);
+          if (type === 'number') {
+            const num = parseFloat(localValue);
+            onChange(isNaN(num) ? 0 : num);
+          } else {
+            onChange(localValue);
           }
         }}
       />
